@@ -10,7 +10,7 @@ Lightweight Alpine-based Docker image for [Bulk Image Upscaler](https://www.bulk
 ### 1. List all active AI upscaling modes
 
 ```bash
-docker run --rm YOUR_DOCKERHUB_USER/bulk-image-upscaler modes
+docker run --rm opensevenery/bulk-image-upscaler modes
 ```
 
 ### 2. Calculate 4K scale factors offline (no API key required)
@@ -18,7 +18,7 @@ docker run --rm YOUR_DOCKERHUB_USER/bulk-image-upscaler modes
 ```bash
 docker run --rm \
   -v "$PWD:/workspace" \
-  YOUR_DOCKERHUB_USER/bulk-image-upscaler plan ./photo.jpg --target 4k
+  opensevenery/bulk-image-upscaler plan ./photo.jpg --target 4k
 ```
 
 Prefer an interactive browser calculator? Try the [4K image upscaler](https://www.bulkimageupscaler.com/4k-image-upscaler) or the [online resolution scaler](https://www.bulkimageupscaler.com/resolution-scaler).
@@ -32,7 +32,7 @@ docker run --rm \
   --user "$(id -u):$(id -g)" \
   -e BULK_UPSCALER_API_KEY="biu_live_..." \
   -v "$PWD:/workspace" \
-  YOUR_DOCKERHUB_USER/bulk-image-upscaler upscale ./input/*.jpg --mode standard --scale 2 --out ./upscaled
+  opensevenery/bulk-image-upscaler upscale ./input/*.jpg --mode standard --scale 2 --out ./upscaled
 ```
 
 > Note: `--user "$(id -u):$(id -g)"` ensures output files written to `./upscaled` are owned by your host user on Linux.

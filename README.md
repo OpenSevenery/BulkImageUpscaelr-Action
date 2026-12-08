@@ -30,7 +30,7 @@ jobs:
 
       - name: Check assets against 4K target
         id: resolution-check
-        uses: YOUR_ORG/bulk-image-upscaler-action@v1
+        uses: OpenSevenery/BulkImageUpscaelr-Action@v1
         with:
           command: plan
           path: public/images
@@ -63,7 +63,7 @@ jobs:
 
       - name: Upscale images with AI
         id: upscale
-        uses: YOUR_ORG/bulk-image-upscaler-action@v1
+        uses: OpenSevenery/BulkImageUpscaelr-Action@v1
         with:
           command: upscale
           path: assets/raw
