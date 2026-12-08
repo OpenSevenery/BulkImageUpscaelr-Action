@@ -1,0 +1,69 @@
+name: Publish Docker Image
+
+on:
+  push:
+    tags:
+      - "docker-v*"
+  workflow_dispatch:
+    inputs:
+      cli_version:
+        description: "bulk-image-upscaler NPM version to package (e.g. 0.1.0 or latest)"
+        required: false
+        default: "0.1.0"
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve CLI version and image tags
+        id: meta
+        shell: bash
+        env:
+          INPUT_CLI_VERSION: ${{ inputs.cli_version }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            TAG_VERSION="${GITHUB_REF_NAME#docker-v}"
+            echo "cli_version=${TAG_VERSION}" >> "$GITHUB_OUTPUT"
+            echo "tag_version=${TAG_VERSION}" >> "$GITHUB_OUTPUT"
+          else
+            VER="${INPUT_CLI_VERSION:-0.1.0}"
+            echo "cli_version=${VER}" >> "$GITHUB_OUTPUT"
+            echo "tag_version=${VER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./docker
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            CLI_VERSION=${{ steps.meta.outputs.cli_version }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/bulk-image-upscaler:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/bulk-image-upscaler:${{ steps.meta.outputs.tag_version }}
+
+      - name: Sync docker/README.md to Docker Hub Overview
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ secrets.DOCKERHUB_USERNAME }}/bulk-image-upscaler
+          short-description: "Zero-dependency CLI to check 4K/8K/300-DPI image scaling and batch upscale images with AI."
+          readme-filepath: ./docker/README.md
