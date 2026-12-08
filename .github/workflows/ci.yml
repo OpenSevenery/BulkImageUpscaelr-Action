@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run unit tests
+        run: node --test test/run.test.mjs
+
+      - name: Create sample PNG for smoke test
+        run: |
+          mkdir -p .smoke-assets
+          node -e '
+            const fs = require("node:fs");
+            const b = Buffer.alloc(24);
+            Buffer.from([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]).copy(b, 0);
+            b.writeUInt32BE(1200, 16);
+            b.writeUInt32BE(800, 20);
+            fs.writeFileSync(".smoke-assets/sample.png", b);
+          '
+
+      - name: Smoke test composite action (plan mode)
+        id: smoke
+        uses: ./
+        with:
+          command: plan
+          path: .smoke-assets
+          target: 4k
+          mode: standard
+          fail-on-low-res: "false"
+
+      - name: Verify action outputs
+        shell: bash
+        env:
+          CHECKED: ${{ steps.smoke.outputs.checked-count }}
+          BELOW: ${{ steps.smoke.outputs.below-target-count }}
+        run: |
+          test "$CHECKED" = "1"
+          test "$BELOW" = "1"

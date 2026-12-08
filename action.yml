@@ -1,0 +1,76 @@
+name: "Bulk Image Upscaler – 4K Resolution Check & AI Upscale"
+author: "Bulk Image Upscaler"
+description: "Check images against 4K/8K/300-DPI targets in CI or batch upscale low-resolution JPG, PNG, and WebP assets with AI."
+
+branding:
+  icon: "maximize-2"
+  color: "blue"
+
+inputs:
+  command:
+    description: "Action mode: 'plan' (offline resolution check, no API key required) or 'upscale' (cloud AI batch upscaling)."
+    required: false
+    default: "plan"
+  path:
+    description: "File or directory path(s) to scan for JPG, PNG, and WebP images. Separate multiple paths with commas or newlines."
+    required: false
+    default: "public"
+  target:
+    description: "Target long edge for 'plan' mode: 4k, 8k, print16x20, or a positive pixel integer (e.g. 4096)."
+    required: false
+    default: "4k"
+  mode:
+    description: "Upscaling mode: standard, crisp, seedvr2, portrait, high_scale, or creative."
+    required: false
+    default: "standard"
+  scale:
+    description: "Optional scale factor for 'upscale' mode (uses the mode default when omitted)."
+    required: false
+    default: ""
+  output-dir:
+    description: "Output directory for upscaled images (only used when command is 'upscale')."
+    required: false
+    default: "./upscaled"
+  fail-on-low-res:
+    description: "When true in 'plan' mode, fail the workflow if any scanned image is below the target long edge."
+    required: false
+    default: "false"
+  api-key:
+    description: "Personal API key (biu_live_...) from your Bulk Image Upscaler Dashboard. Pass via secrets.BULK_UPSCALER_API_KEY. Required only for 'upscale'."
+    required: false
+    default: ""
+  cli-version:
+    description: "Version of the bulk-image-upscaler NPM CLI package to execute."
+    required: false
+    default: "0.1.0"
+
+outputs:
+  checked-count:
+    description: "Total number of JPG, PNG, and WebP images scanned."
+    value: ${{ steps.run.outputs.checked-count }}
+  below-target-count:
+    description: "Number of scanned images below the target long edge (in 'plan' mode)."
+    value: ${{ steps.run.outputs.below-target-count }}
+  upscaled-count:
+    description: "Number of images successfully upscaled (in 'upscale' mode)."
+    value: ${{ steps.run.outputs.upscaled-count }}
+  credits-used:
+    description: "Total account credits charged (in 'upscale' mode)."
+    value: ${{ steps.run.outputs.credits-used }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: run
+      shell: bash
+      env:
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_SCALE: ${{ inputs.scale }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        INPUT_FAIL_ON_LOW_RES: ${{ inputs.fail-on-low-res }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_CLI_VERSION: ${{ inputs.cli-version }}
+      run: node "$GITHUB_ACTION_PATH/scripts/run.mjs"
